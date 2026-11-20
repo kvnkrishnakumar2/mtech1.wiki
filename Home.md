@@ -259,7 +259,7 @@ down to 1 and the distance at which each merge happens.
  reasonable size) and compare linkage methods using the cophenetic correlation.```
 
 
-```
+
 *Feb qp*
 
 !pip install yellowbrick
@@ -681,9 +681,7 @@ top_5 = sorted(
     predictions, key=lambda x: x[1], reverse=True
 )[:5]
 
-```
 
-```
 *May qp*
 
 from pathlib import Path
