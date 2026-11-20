@@ -681,6 +681,13 @@ top_5 = sorted(
     predictions, key=lambda x: x[1], reverse=True
 )[:5]
 
+# Print the recommendations generated in Step 8
+print(f"Top 5 book recommendations for User {user_id}:")
+print("=" * 45)
+for rank, (item, est_rating) in enumerate(top_5, 1):
+    print(f"{rank}. Item ID: {item:<12} | Predicted Rating: {est_rating:.2f}")
+
+=================
 
 *May qp*
 
