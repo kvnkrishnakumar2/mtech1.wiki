@@ -1,8 +1,6 @@
-```
-[ESA_Model_Question_Paper_DL_RL_solved.html](https://github.com/user-attachments/files/35212157/ESA_Model_Question_Paper_DL_RL_solved.html)
-[DLRL Exam Q&A – Sections A, B, C.html](https://github.com/user-attachments/files/35212160/DLRL.Exam.Q.A.Sections.A.B.C.html)
-```
 
+[DLRL_Section_A (1).txt](https://github.com/user-attachments/files/35212947/DLRL_Section_A.1.txt)
+[DLRL_all_code_one_cell (1).html](https://github.com/user-attachments/files/35212948/DLRL_all_code_one_cell.1.html)
 ```
 DLRL EXAM - SECTION A (THEORY, 20 MARKS) - QUESTIONS & ANSWERS
 (CNN topics removed)
