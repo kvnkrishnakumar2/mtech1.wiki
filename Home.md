@@ -975,4 +975,169 @@ for _ in range(10):
     test.append(tot)
 print("Average test reward:", np.mean(test))
 plt.plot(ep_rewards); plt.xlabel('Episode'); plt.ylabel('Reward'); plt.title('DQN training'); plt.show()
+
+```
+
+```
+# Import required libraries
+import numpy as np
+import os
+import matplotlib.pyplot as plt
+
+from tensorflow.keras.utils import to_categorical
+from tensorflow.keras.models import Sequential
+from tensorflow.keras.layers import Input, Flatten, Dense, Dropout
+from tensorflow.keras.optimizers import Adam
+
+from sklearn.model_selection import train_test_split
+
+
+# 1. Load and inspect all arrays
+dataset_path = r"C:\Users\bhoom\Downloads\dataset.npz (2)"
+
+X = np.load(os.path.join(dataset_path, "X.npy"), allow_pickle=False)
+y = np.load(os.path.join(dataset_path, "y.npy"), allow_pickle=False)
+
+print("Available keys: X.npy, y.npy")
+
+print(f"X: shape={X.shape}, dtype={X.dtype}, ndim={X.ndim}")
+print(f"y: shape={y.shape}, dtype={y.dtype}, ndim={y.ndim}")
+
+print("Sample labels:", y.reshape(-1)[:12])
+
+
+# 2. Assign input and target data
+X_KEY = "X.npy"
+Y_KEY = "y.npy"
+
+print("Input key:", X_KEY)
+print("Target key:", Y_KEY)
+
+
+# 3. Inspect label format and dimensions
+print("X shape:", X.shape, "y shape:", y.shape)
+
+print("Unique labels:", np.unique(y)[:30])
+
+if X.ndim == 4:
+    print("Image height, width, channels:", X.shape[1:])
+elif X.ndim == 3:
+    print("3D input detected")
+else:
+    print("Non-image or flattened input detected")
+
+
+# 4. Basic image preprocessing
+X = X.astype("float32")
+
+if X.ndim == 3:
+    X = X[..., np.newaxis]
+
+if X.ndim == 4 and X.max() > 1.0:
+    X /= 255.0
+
+
+# 5. Label encoding
+if y.ndim == 2 and y.shape[1] > 1:
+    y_encoded = y.astype("float32")
+    num_classes = y.shape[1]
+    classes = np.arange(num_classes)
+else:
+    y = y.reshape(-1)
+    classes, y_integer = np.unique(y, return_inverse=True)
+    num_classes = len(classes)
+
+    y_encoded = to_categorical(
+        y_integer,
+        num_classes=num_classes
+    )
+
+print("Prepared X:", X.shape)
+print("Prepared y:", y_encoded.shape)
+print("Number of classes:", num_classes)
+
+
+# 6. Train-test split
+class_ids = np.argmax(y_encoded, axis=1)
+
+X_train, X_test, y_train, y_test = train_test_split(
+    X,
+    y_encoded,
+    test_size=0.2,
+    random_state=42,
+    stratify=class_ids
+)
+
+print("Training data:", X_train.shape)
+print("Testing data:", X_test.shape)
+
+
+# 7. Build and train the model
+model = Sequential([
+    Input(shape=X_train.shape[1:]),
+    Flatten(),
+    Dense(256, activation="relu"),
+    Dropout(0.3),
+    Dense(128, activation="relu"),
+    Dense(num_classes, activation="softmax")
+])
+
+model.summary()
+
+model.compile(
+    optimizer=Adam(learning_rate=0.001),
+    loss="categorical_crossentropy",
+    metrics=["accuracy"]
+)
+
+history = model.fit(
+    X_train,
+    y_train,
+    epochs=10,
+    batch_size=32,
+    validation_split=0.2,
+    verbose=1
+)
+
+
+# 8. Evaluate model
+test_loss, test_accuracy = model.evaluate(
+    X_test, y_test, verbose=0
+)
+
+print("Test loss:", test_loss)
+print("Test accuracy:", test_accuracy)
+
+
+# 9. Predict results
+pred = model.predict(X_test[:5], verbose=0)
+
+print("Predicted classes:",
+      classes[np.argmax(pred, axis=1)])
+
+print("Actual classes:",
+      classes[np.argmax(y_test[:5], axis=1)])
+
+
+# 10. Plot accuracy and loss
+plt.figure(figsize=(12, 5))
+
+plt.subplot(1, 2, 1)
+plt.plot(history.history["accuracy"], label="Training Accuracy")
+plt.plot(history.history["val_accuracy"], label="Validation Accuracy")
+plt.title("Model Accuracy")
+plt.xlabel("Epochs")
+plt.ylabel("Accuracy")
+plt.legend()
+
+plt.subplot(1, 2, 2)
+plt.plot(history.history["loss"], label="Training Loss")
+plt.plot(history.history["val_loss"], label="Validation Loss")
+plt.title("Model Loss")
+plt.xlabel("Epochs")
+plt.ylabel("Loss")
+plt.legend()
+
+plt.tight_layout()
+plt.show()
 ```
