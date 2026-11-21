@@ -1198,4 +1198,50 @@ test_loss, test_accuracy = model.evaluate(X_test, y_test, verbose=0)
 print(f"Test loss: {test_loss:.4f}")
 print(f"Test accuracy: {test_accuracy:.4f}")
 
+================
+from tensorflow.keras.callbacks import EarlyStopping, ReduceLROnPlateau
+from tensorflow.keras.layers import BatchNormalization, Dense, Dropout, Flatten, Input
+from tensorflow.keras.models import Sequential
+from tensorflow.keras.optimizers import Adam
+from tensorflow.keras.regularizers import l2
+
+model = Sequential([
+    Input(shape=X_train.shape[1:]),  # (96, 96, 3)
+    Flatten(),
+
+    Dense(256, activation="relu", kernel_regularizer=l2(1e-4)),
+    BatchNormalization(),
+    Dropout(0.5),
+
+    Dense(128, activation="relu", kernel_regularizer=l2(1e-4)),
+    BatchNormalization(),
+    Dropout(0.4),
+
+    Dense(num_classes, activation="softmax"),
+])
+
+model.compile(
+    optimizer=Adam(learning_rate=5e-4),
+    loss="categorical_crossentropy",
+    metrics=["accuracy"],
+)
+
+callbacks = [
+    EarlyStopping(monitor="val_loss", patience=8, restore_best_weights=True),
+    ReduceLROnPlateau(monitor="val_loss", factor=0.5, patience=3, min_lr=1e-5),
+]
+
+history = model.fit(
+    X_train,
+    y_train,
+    epochs=40,
+    batch_size=32,
+    validation_split=0.2,
+    callbacks=callbacks,
+    verbose=1,
+)
+
+test_loss, test_accuracy = model.evaluate(X_test, y_test, verbose=0)
+print(f"DNN Test accuracy: {test_accuracy:.4f}")
+
 ```
