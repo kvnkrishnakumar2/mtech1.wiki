@@ -1137,4 +1137,64 @@ plt.legend()
 
 plt.tight_layout()
 plt.show()
+
+============
+from tensorflow.keras.callbacks import EarlyStopping, ReduceLROnPlateau
+from tensorflow.keras.layers import (
+    BatchNormalization,
+    Conv2D,
+    Dense,
+    Dropout,
+    GlobalAveragePooling2D,
+    Input,
+    MaxPooling2D,
+)
+from tensorflow.keras.models import Sequential
+from tensorflow.keras.optimizers import Adam
+
+model = Sequential([
+    Input(shape=X_train.shape[1:]),  # (96, 96, 3)
+
+    Conv2D(32, (3, 3), activation="relu", padding="same"),
+    BatchNormalization(),
+    MaxPooling2D((2, 2)),
+
+    Conv2D(64, (3, 3), activation="relu", padding="same"),
+    BatchNormalization(),
+    MaxPooling2D((2, 2)),
+
+    Conv2D(128, (3, 3), activation="relu", padding="same"),
+    BatchNormalization(),
+    MaxPooling2D((2, 2)),
+
+    GlobalAveragePooling2D(),
+    Dense(128, activation="relu"),
+    Dropout(0.4),
+    Dense(num_classes, activation="softmax"),
+])
+
+model.compile(
+    optimizer=Adam(learning_rate=0.001),
+    loss="categorical_crossentropy",
+    metrics=["accuracy"],
+)
+
+callbacks = [
+    EarlyStopping(monitor="val_loss", patience=6, restore_best_weights=True),
+    ReduceLROnPlateau(monitor="val_loss", factor=0.5, patience=3, min_lr=1e-5),
+]
+
+history = model.fit(
+    X_train,
+    y_train,
+    epochs=30,
+    batch_size=32,
+    validation_split=0.2,
+    callbacks=callbacks,
+    verbose=1,
+)
+
+test_loss, test_accuracy = model.evaluate(X_test, y_test, verbose=0)
+print(f"Test loss: {test_loss:.4f}")
+print(f"Test accuracy: {test_accuracy:.4f}")
 ```
