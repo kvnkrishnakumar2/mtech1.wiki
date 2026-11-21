@@ -756,4 +756,223 @@ def evaluate(Q, n=100):
         wins += r > 0
     return wins / n                                   # FrozenLake success rate, expect 1.0 when not slippery
 # Also asked: print Q-table with np.round(Q, 2); show arrows policy; say which states have all-zero Q (holes/unreached)
+
+
+# ESA MODEL PAPER - DEEP LEARNING AND REINFORCEMENT LEARNING
+# M.Tech Data Science and AI - Semester II | Sections B and C (80 marks) in ONE cell
+
+########################################################################
+# SECTION B: DNN on MNIST (40 marks)
+########################################################################
+# Dataset: MNIST (tf.keras.datasets.mnist), 10 classes, 28x28 images flattened to 784-d.
+
+
+########################################################################
+# SECTION B - QUESTION 1 (20 marks)
+########################################################################
+# Build a Deep Neural Network (DNN) using only Dense layers to classify MNIST digits.
+# Conditions: Dense layers only (no Conv2D/pooling); minimum 3 hidden layers; use Adam.
+# 1. Load MNIST, flatten to 784-d, normalize to [0,1], one-hot encode labels (5 marks)
+# 2. Build DNN: 3 hidden layers (256, 128, 64, ReLU) + output (10, softmax). Print summary (5 marks)
+# 3. Compile with categorical_crossentropy + Adam, fit 10 epochs with validation split (5 marks)
+# 4. Report test accuracy, plot training vs validation accuracy, predict 3 random test images (5 marks)
+
+import numpy as np, matplotlib.pyplot as plt
+import tensorflow as tf
+from tensorflow.keras.models import Sequential
+from tensorflow.keras.layers import Dense, Input
+from tensorflow.keras.optimizers import Adam
+from tensorflow.keras.datasets import mnist
+from tensorflow.keras.utils import to_categorical
+
+# 1. Load, flatten, normalise, one-hot (5)
+(x_train, y_train), (x_test, y_test) = mnist.load_data()
+x_train = x_train.reshape(-1, 784).astype('float32') / 255.0
+x_test  = x_test.reshape(-1, 784).astype('float32') / 255.0
+y_train_oh = to_categorical(y_train, 10); y_test_oh = to_categorical(y_test, 10)
+
+# 2. Build DNN (5)
+model = Sequential([Input(shape=(784,)),
+    Dense(256, activation='relu'), Dense(128, activation='relu'),
+    Dense(64, activation='relu'),  Dense(10, activation='softmax')])
+model.summary()
+
+# 3. Compile and fit (5)
+model.compile(optimizer=Adam(), loss='categorical_crossentropy', metrics=['accuracy'])
+hist = model.fit(x_train, y_train_oh, epochs=10, batch_size=64, validation_split=0.2)
+
+# 4. Evaluate, plot, predict 3 random images (5)
+loss, acc = model.evaluate(x_test, y_test_oh, verbose=0); print("Test accuracy:", acc)
+plt.plot(hist.history['accuracy'], label='train'); plt.plot(hist.history['val_accuracy'], label='val')
+plt.xlabel('Epoch'); plt.ylabel('Accuracy'); plt.legend(); plt.show()
+for i, idx in enumerate(np.random.choice(len(x_test), 3, replace=False)):
+    pred = np.argmax(model.predict(x_test[idx:idx+1], verbose=0))
+    plt.subplot(1, 3, i+1); plt.imshow(x_test[idx].reshape(28, 28), cmap='gray')
+    plt.title(f"True {y_test[idx]} / Pred {pred}"); plt.axis('off')
+plt.show()
+
+########################################################################
+# SECTION B - QUESTION 2 (20 marks)
+########################################################################
+# Improve the baseline DNN using regularization and hyperparameter tuning.
+# 1. Add Dropout (0.3) after each hidden layer and retrain. Compare with baseline (5 marks)
+# 2. Add Batch Normalization before each activation and retrain. Compare with baseline and Dropout model (5 marks)
+# 3. Try learning rate 0.01, 0.001, 0.0001. Report which works best and why (5 marks)
+# 4. Use EarlyStopping (patience=3). Train the best configuration for up to 30 epochs. Report final test
+#    accuracy and justify which regularization technique helped the most (5 marks)
+
+from tensorflow.keras.layers import Dropout, BatchNormalization, Activation
+from tensorflow.keras.callbacks import EarlyStopping
+
+def build(dropout=0.0, bn=False, lr=0.001):
+    m = Sequential([Input(shape=(784,))])
+    for units in (256, 128, 64):
+        if bn:                                   # BN before activation
+            m.add(Dense(units)); m.add(BatchNormalization()); m.add(Activation('relu'))
+        else:
+            m.add(Dense(units, activation='relu'))
+        if dropout: m.add(Dropout(dropout))
+    m.add(Dense(10, activation='softmax'))
+    m.compile(Adam(lr), 'categorical_crossentropy', metrics=['accuracy'])
+    return m
+
+def run(name, model, epochs=10, cb=None):
+    h = model.fit(x_train, y_train_oh, epochs=epochs, batch_size=64,
+                  validation_split=0.2, callbacks=cb, verbose=0)
+    acc = model.evaluate(x_test, y_test_oh, verbose=0)[1]
+    print(f"{name}: val={h.history['val_accuracy'][-1]:.4f} test={acc:.4f}"); return h, acc
+
+# 1. Dropout 0.3 vs baseline (5)    2. BatchNorm (5)
+run("Baseline", build());  run("Dropout 0.3", build(dropout=0.3));  run("BatchNorm", build(bn=True))
+# 3. Learning-rate experiment (5)
+for lr in (0.01, 0.001, 0.0001): run(f"lr={lr}", build(bn=True, lr=lr))
+# 4. EarlyStopping with best config (5)
+es = EarlyStopping(monitor='val_loss', patience=3, restore_best_weights=True)
+best = build(dropout=0.3, bn=True, lr=0.001)
+h, acc = run("Best+ES", best, epochs=30, cb=[es]); print("Final test accuracy:", acc)
+
+# Discussion (Q2): Dropout narrows the train-val gap; BatchNorm speeds convergence and stabilises training;
+# lr=0.01 is too high (noisy), lr=0.0001 too slow in 10 epochs, lr=0.001 is best; EarlyStopping stops after 3
+# epochs without val_loss improvement and restores the best weights. Justify "most helpful" from YOUR printed numbers.
+
+########################################################################
+# SECTION C: REINFORCEMENT LEARNING (40 marks)
+########################################################################
+
+
+
+########################################################################
+# SECTION C - QUESTION 1 (20 marks)
+########################################################################
+# Implement Q-Learning on FrozenLake-v1 (4x4 grid, is_slippery=False).
+# 1. Set up environment, define state/action spaces (3 marks)
+# 2. Initialize Q-table, implement epsilon-greedy policy (5 marks)
+# 3. Q-learning update loop for 1000 episodes (alpha=0.1, gamma=0.99, eps=1.0, decay=0.995, min=0.01) (5 marks)
+# 4. Plot cumulative rewards, extract and display optimal policy grid (4 marks)
+# 5. What happens when gamma changes from 0.99 to 0.5? Run both and compare (3 marks)
+
+import gymnasium as gym, numpy as np, matplotlib.pyplot as plt
+
+# 1. Environment (3)
+env = gym.make("FrozenLake-v1", map_name="4x4", is_slippery=False)
+n_states, n_actions = env.observation_space.n, env.action_space.n   # 16, 4
+print(n_states, n_actions)
+
+# 2. Q-table and epsilon-greedy (5)
+def eps_greedy(Q, s, eps):
+    if np.random.rand() < eps: return env.action_space.sample()
+    return int(np.argmax(Q[s]))
+
+# 3. Training loop (5)
+def train(gamma=0.99, alpha=0.1, eps=1.0, decay=0.995, eps_min=0.01, episodes=1000):
+    Q = np.zeros((n_states, n_actions)); rewards = []
+    for ep in range(episodes):
+        s, _ = env.reset(); done = False; total = 0
+        while not done:
+            a = eps_greedy(Q, s, eps)
+            s2, r, term, trunc, _ = env.step(a); done = term or trunc
+            Q[s, a] += alpha * (r + gamma * np.max(Q[s2]) * (not term) - Q[s, a])
+            s = s2; total += r
+        eps = max(eps_min, eps * decay); rewards.append(total)
+    return Q, rewards
+
+Q, rew = train(gamma=0.99)
+
+# 4. Plot + policy grid (4)
+ma = np.convolve(rew, np.ones(100)/100, mode='valid'); plt.plot(ma); plt.title("Moving avg reward (100)"); plt.show()
+arrows = ['L', 'D', 'R', 'U']                    # FrozenLake: 0=Left 1=Down 2=Right 3=Up
+policy = np.argmax(Q, axis=1)
+print(np.array([arrows[a] for a in policy]).reshape(4, 4))
+
+# 5. Gamma = 0.5 comparison (3)
+Q2, rew2 = train(gamma=0.5)
+plt.plot(ma, label='γ=0.99'); plt.plot(np.convolve(rew2, np.ones(100)/100, mode='valid'), label='γ=0.5'); plt.legend(); plt.show()
+print(np.array([arrows[a] for a in np.argmax(Q2, axis=1)]).reshape(4, 4))
+
+# Discussion (C1 step 5): gamma=0.99 values the distant goal reward, so Q-values propagate back along the whole path
+# and the policy is correct; gamma=0.5 shrinks the reward by 0.5^steps, so values far from the goal become tiny and
+# learning is slower/weaker, though the greedy policy can still reach the goal in this deterministic 4x4 map.
+
+########################################################################
+# SECTION C - QUESTION 2 (20 marks)
+########################################################################
+# Implement a simple Deep Q-Network (DQN) on CartPole-v1 using TensorFlow/Keras.
+# 1. Q-Network: 1 hidden layer (32 neurons, ReLU) + output layer (2 neurons, linear). Adam(0.001), MSE (5 marks)
+# 2. Replay buffer using deque(maxlen=1000) plus a helper to sample a random batch (5 marks)
+# 3. Train 100 episodes: epsilon-greedy (start 1.0, decay 0.995, min 0.01), batch_size=32, gamma=0.99,
+#    store experiences, train on random batches (5 marks)
+# 4. Evaluate over 10 greedy test episodes. Report average reward. Plot training reward curve (5 marks)
+
+import gymnasium as gym, numpy as np, random, matplotlib.pyplot as plt
+import tensorflow as tf
+from tensorflow.keras.models import Sequential
+from tensorflow.keras.layers import Dense, Input
+from tensorflow.keras.optimizers import Adam
+from collections import deque
+
+env = gym.make("CartPole-v1"); state_size, action_size = 4, 2
+
+# 1. Q-network (5)
+def build_model():
+    m = Sequential([Input(shape=(state_size,)), Dense(32, activation='relu'), Dense(action_size, activation='linear')])
+    m.compile(optimizer=Adam(0.001), loss='mse'); return m
+model = build_model()
+
+# 2. Replay buffer (5)
+replay_buffer = deque(maxlen=1000)
+def sample_batch(buffer, batch_size=32):
+    return random.sample(buffer, batch_size) if len(buffer) >= batch_size else None
+
+# 3. Training (5)
+gamma, eps, eps_decay, eps_min, batch_size = 0.99, 1.0, 0.995, 0.01, 32
+ep_rewards = []
+for ep in range(100):
+    s, _ = env.reset(); s = s.reshape(1, -1); total, done = 0, False
+    while not done:
+        if np.random.rand() < eps: a = env.action_space.sample()
+        else: a = int(np.argmax(model.predict(s, verbose=0)[0]))
+        s2, r, term, trunc, _ = env.step(a); done = term or trunc
+        s2 = s2.reshape(1, -1)
+        replay_buffer.append((s, a, r, s2, term)); s = s2; total += r
+        batch = sample_batch(replay_buffer, batch_size)
+        if batch:
+            S  = np.vstack([b[0] for b in batch]); A = np.array([b[1] for b in batch])
+            R  = np.array([b[2] for b in batch]);  S2 = np.vstack([b[3] for b in batch])
+            D  = np.array([b[4] for b in batch], dtype=float)
+            target = model.predict(S, verbose=0)
+            target[np.arange(batch_size), A] = R + gamma * np.max(model.predict(S2, verbose=0), axis=1) * (1 - D)
+            model.fit(S, target, epochs=1, verbose=0)       # core Q-update
+    eps = max(eps_min, eps * eps_decay); ep_rewards.append(total)
+    print(f"Episode {ep+1}: reward={total}, eps={eps:.3f}")
+
+# 4. Evaluation, 10 greedy episodes (5)
+test = []
+for _ in range(10):
+    s, _ = env.reset(); done, tot = False, 0
+    while not done:
+        a = int(np.argmax(model.predict(s.reshape(1, -1), verbose=0)[0]))
+        s, r, term, trunc, _ = env.step(a); done = term or trunc; tot += r
+    test.append(tot)
+print("Average test reward:", np.mean(test))
+plt.plot(ep_rewards); plt.xlabel('Episode'); plt.ylabel('Reward'); plt.title('DQN training'); plt.show()
 ```
