@@ -976,9 +976,6 @@ for _ in range(10):
 print("Average test reward:", np.mean(test))
 plt.plot(ep_rewards); plt.xlabel('Episode'); plt.ylabel('Reward'); plt.title('DQN training'); plt.show()
 
-```
-
-```
 # Import required libraries
 import numpy as np
 import os
