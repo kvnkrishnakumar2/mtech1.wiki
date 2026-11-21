@@ -4,6 +4,366 @@
 ```
 
 ```
+DLRL EXAM - SECTION A (THEORY, 20 MARKS) - QUESTIONS & ANSWERS
+(CNN topics removed)
+================================================================
+
+
+################################################################
+A-I · Model question paper
+################################################################
+
+1. Sigmoid vs ReLU; when to prefer which? [MQP 2]
+----------------------------------------
+Sigmoid: σ(x)=1/(1+e^−x), output (0,1), smooth but saturates for large |x| (gradient→0), not zero-centred, costly exp. ReLU: max(0,x), output [0,∞), gradient is 1 for x>0 so no saturation, cheap, sparse activations; downside is “dying ReLU” (x≤0 gives zero gradient).
+
+Prefer: ReLU in hidden layers of deep nets (fast, avoids vanishing gradient). Sigmoid in the output layer for binary classification (probability) and in LSTM/GRU gates.
+
+
+2. Vanishing gradient problem and how Batch Norm helps [MQP 2]
+----------------------------------------
+During backprop gradients are products of many derivatives. With sigmoid/tanh (derivative ≤0.25 / ≤1) the product shrinks exponentially, so early layers get almost zero updates and learn very slowly.
+
+BatchNorm normalises each layer’s pre-activations to zero mean and unit variance (then scales by γ, shifts by β). This keeps inputs in the non-saturating region of the activation, stabilises gradient magnitudes, allows higher learning rates and reduces sensitivity to weight initialisation. Other fixes: ReLU, He/Xavier init, residual connections, LSTM/GRU.
+
+
+3. Three gates of an LSTM [MQP 2]
+----------------------------------------
+- Forget gate f_t=σ(W_f[h_t−1,x_t]+b): decides what part of the old cell state to discard.
+  - Input gate i_t: decides how much of the new candidate values C̃_t=tanh(…) is written to the cell state.
+  - Output gate o_t: decides how much of the cell state (through tanh) is exposed as hidden state h_t=o_t·tanh(C_t).
+
+Cell update: C_t=f_t·C_t−1+i_t·C̃_t. GRU is simpler: update + reset gates, no separate cell state.
+
+
+4. Bellman optimality equation for Q*(s,a) [MQP 2]
+----------------------------------------
+Q*(s,a) = Σ_s′ P(s′|s,a) [ R(s,a,s′) + γ · max_a′ Q*(s′,a′) ]
+
+Equivalent expectation form: Q*(s,a)=E[ r + γ max_a′ Q*(s′,a′) | s,a ]. Q-learning update derived from it: Q(s,a) ← Q(s,a)+α[r+γ max Q(s′,a′)−Q(s,a)].
+
+
+5. Exploration vs exploitation with a real-world analogy [MQP 2]
+----------------------------------------
+Exploitation = choose the action currently believed best; exploration = try other actions to gain information. Too much exploitation can lock you into a sub-optimal policy; too much exploration wastes reward.
+
+Analogy: choosing a restaurant. Going to your favourite every time is exploitation; trying a new place may find something better (exploration) or a bad meal. Handled by ε-greedy (random action with prob. ε, decayed over time), softmax, UCB.
+
+
+
+################################################################
+A-II · Sept 2026 paper
+################################################################
+
+6. Dropout and BatchNorm: how they reduce overfitting; training vs inference [Sep 4]
+----------------------------------------
+| Dropout | BatchNorm |
+
+How it helps | Randomly zeroes neurons (rate p), preventing co-adaptation; acts like averaging an ensemble of sub-networks | Normalises activations per mini-batch; the batch noise acts as mild regularisation; stabilises and speeds training |
+
+Training | Random mask applied; surviving activations scaled by 1/(1−p) | Uses current mini-batch mean and variance; updates running averages |
+
+Inference | Switched off; all neurons used, no randomness | Uses stored running (moving) mean/variance, with learned γ, β; deterministic |
+
+
+7. Siamese network architecture, weight sharing, one-shot learning [Sep 3]
+----------------------------------------
+Architecture: two identical CNN branches take inputs x₁ and x₂ and produce embeddings f(x₁), f(x₂); a distance layer (e.g. |f(x₁)−f(x₂)| or Euclidean) feeds a similarity score / loss.
+
+Weight sharing: both branches use the same weights, so both inputs are mapped into the same embedding space by the same function; it halves parameters, makes the output symmetric, and ensures distance is meaningful.
+
+One-shot: it learns “similarity” rather than class-specific features, so a new class can be recognised from a single example by comparing embeddings, with no retraining (e.g. face verification, signature matching).
+
+
+8. Contrastive loss and Triplet loss (margin α) [Sep 4]
+----------------------------------------
+Contrastive loss (2): for pair label Y (0 = similar, 1 = dissimilar) and distance D:
+
+L = (1−Y)·½D² + Y·½·max(0, m−D)². Similar pairs are pulled together; dissimilar pairs are pushed apart until distance exceeds margin m.
+
+Triplet loss (2): uses anchor A, positive P, negative N:
+
+L = max( ‖f(A)−f(P)‖² − ‖f(A)−f(N)‖² + α , 0 ). The margin α forces the negative to be at least α farther from the anchor than the positive; it prevents the trivial collapse where all embeddings are equal and sets the separation between classes. Too small → weak separation; too large → hard to satisfy/slow training. Hard-triplet mining is used.
+
+
+9. Transfer learning and two situations to prefer it [Sep 3]
+----------------------------------------
+Definition: reusing a model trained on a large source task (e.g. ImageNet) as the starting point for a new, related target task.
+
+Prefer when: (1) small labelled dataset (e.g. few hundred medical images); (2) limited compute/time; (3) target domain is similar to the source domain, so low-level features (edges, textures) transfer.
+
+
+10. Frozen feature extractor vs fine-tuning [Sep 3]
+----------------------------------------
+| Feature extractor | Fine-tuning |
+
+Layers trained | Base frozen (trainable=False); only new classifier head trained | Head trained first, then top (or all) base layers unfrozen and trained |
+
+Learning rate | Normal (e.g. 1e-3) for the head | Very small (e.g. 1e-5 to 1e-4) to avoid destroying pretrained weights |
+
+Best when | Very small data, similar domain | More data or domain differs somewhat |
+
+
+11. Vanishing gradient in deep nets and ResNet skip connections [Sep 4]
+----------------------------------------
+In very deep plain networks, gradients are repeated products of small terms, so they shrink toward the early layers; accuracy even degrades as depth grows (degradation problem).
+
+ResNet uses residual blocks: y = F(x) + x. The identity shortcut gives gradients a direct path: ∂y/∂x = ∂F/∂x + 1, so the gradient never vanishes to zero. The block only has to learn the residual F(x); if the identity is optimal, F→0 is easy. This enables training of 50–152+ layers.
+
+
+12. Object localization vs object detection [Sep 2]
+----------------------------------------
+Localization: classify and locate one (main) object, outputting class + one bounding box. Detection: find all objects of possibly multiple classes in the image, each with a class label, bounding box and confidence score (variable number of outputs).
+
+
+13. Evaluation metrics in object detection [Sep 2]
+----------------------------------------
+IoU (Intersection over Union); Precision, Recall, F1; Precision–Recall curve; Average Precision (AP) per class; mAP (mean AP, e.g. mAP@0.5 and mAP@[0.5:0.95], COCO); also FPS/inference time.
+
+
+14. IoU of B1 (2,2,8,8) and B2 (4,4,10,10) [Sep 3]
+----------------------------------------
+Area B1 = 6×6 = 36; Area B2 = 6×6 = 36.
+
+Intersection: x from 4 to 8, y from 4 to 8 → 4×4 = 16.
+
+Union = 36+36−16 = 56.
+
+IoU = 16/56 ≈ 0.286.
+
+0.286 < 0.5, so it is not a True Positive; it counts as a False Positive (and the ground truth is a False Negative).
+
+
+15. Semantic vs instance segmentation; UNet and skip connections [Sep 5]
+----------------------------------------
+Semantic: labels every pixel with a class, with no distinction between objects of the same class (e.g. all “car” pixels share one label). Instance: also separates individual objects of the same class (car 1, car 2) – e.g. Mask R-CNN.
+
+UNet: U-shaped encoder–decoder. Encoder (contracting): repeated conv+ReLU and max-pooling, which captures context and reduces resolution. Bottleneck. Decoder (expanding): up-convolutions (transpose conv) restore resolution. A final 1×1 conv gives per-pixel class scores.
+
+Skip connections concatenate encoder feature maps with decoder maps at the same level, restoring fine spatial detail lost by pooling, giving accurate boundaries, and improving gradient flow. Works well with small data (medical imaging).
+
+
+
+################################################################
+A-III · Additional likely questions (theory, numericals, comparisons)
+################################################################
+
+Extra likely theory questions [Likely]
+----------------------------------------
+- Softmax & cross-entropy: softmax(z_i)=e^z_i/Σe^z_j; categorical CE = −Σy_ilog ŷ_i.
+  - Gradient descent variants: batch (all data), stochastic (1 sample), mini-batch (most common); Adam = momentum + RMSProp with adaptive learning rates.
+  - Learning rate: too high → diverges/oscillates; too low → slow, gets stuck.
+  - Exploding gradients: fix via gradient clipping, proper init, BN.
+  - LSTM vs GRU vs RNN: RNN suffers vanishing gradients (short memory); LSTM 3 gates + cell state (best for long dependencies, more parameters); GRU 2 gates (faster, fewer parameters, similar accuracy).
+  - MDP: tuple (S,A,P,R,γ); Markov property: future depends only on current state. Discount γ: weights future rewards; γ→0 short-sighted.
+  - V(s) vs Q(s,a): V = expected return from state; Q = expected return from taking action a in s then following policy.
+  - Q-learning is off-policy because it updates with max over next actions (greedy target) while behaving ε-greedily.
+  - DQN: replaces the Q-table with a neural net; replay buffer breaks correlation between samples; target network stabilises targets.
+  - Policy gradient: directly optimise policy parameters by gradient ascent on expected return (REINFORCE); works for continuous actions, but high variance.
+  - Why tabular fails: curse of dimensionality, continuous states, scalability.
+  - RL applications: games (Atari, AlphaGo), robotics, RLHF, trading, autonomous vehicles.
+
+
+Activations: Tanh, Leaky ReLU, Softmax; which for output layers? [Likely]
+----------------------------------------
+Tanh: output (−1,1), zero-centred, still saturates. Leaky ReLU: f(x)=x if x>0 else 0.01x, fixes dying ReLU. Softmax: converts scores to probabilities summing to 1 (multi-class). Output layer: softmax for multi-class, sigmoid for binary/multi-label, linear for regression (and Q-values in DQN).
+
+
+MSE vs cross-entropy: when to use each? [Likely]
+----------------------------------------
+MSE = mean (y−ŷ)², for regression (and DQN). Binary CE = −[y log ŷ+(1−y)log(1−ŷ)]; categorical CE = −Σy log ŷ for classification; it gives strong gradients when predictions are confidently wrong. Use sparse_categorical_crossentropy for integer labels, categorical_crossentropy for one-hot.
+
+
+Overfitting vs underfitting: causes and remedies [Likely]
+----------------------------------------
+| Underfitting | Overfitting |
+Symptom | High train and val error | Low train error, high val error |
+Cause | Model too simple, too few epochs | Model too complex, little data, too many epochs |
+Fix | Bigger model, train longer, better features, lower regularisation | More data/augmentation, Dropout, BN, L1/L2, EarlyStopping, smaller model |
+
+
+L1 vs L2 regularisation [Likely]
+----------------------------------------
+L2 (weight decay): adds λΣw² – shrinks weights smoothly. L1: adds λΣ|w| – drives some weights exactly to zero (sparsity/feature selection). Keras: Dense(64, kernel_regularizer=regularizers.l2(0.001)).
+
+
+Weight initialisation (Xavier, He); why not zeros? [Likely]
+----------------------------------------
+Zero (or equal) weights make all neurons in a layer compute and learn the same thing (symmetry). Poor scale causes vanishing/exploding gradients. Xavier/Glorot (variance 2/(n_in+n_out)) suits sigmoid/tanh; He (variance 2/n_in) suits ReLU. Keras default for Dense is Glorot uniform.
+
+
+Optimisers: SGD, Momentum, RMSProp, Adam; batch, epoch, iteration [Likely]
+----------------------------------------
+SGD: w←w−η∇L. Momentum: adds a velocity term to damp oscillations. RMSProp: divides by running RMS of gradients (adaptive rate). Adam: momentum + RMSProp with bias correction (default lr 0.001).
+
+Epoch = one pass over all training data; batch size = samples per update; iterations per epoch = N/batch size (e.g. 48,000/64 = 750).
+
+
+Backpropagation and the chain rule (short note) [Likely]
+----------------------------------------
+Forward pass computes outputs and loss; backward pass applies the chain rule layer by layer: ∂L/∂w = ∂L/∂a · ∂a/∂z · ∂z/∂w, propagating error from the output to the input. Gradients then update weights by gradient descent: w ← w − η·∂L/∂w.
+
+
+Data augmentation: what and why (with examples) [Likely]
+----------------------------------------
+Creates modified copies of training images on the fly (rotation, shift, zoom, flip, shear, brightness) to increase data variety and reduce overfitting; applied only to training data, never to validation/test. Avoid transformations that change the label (e.g. flipping digits 6/9).
+
+
+Steps to use a pretrained model (Keras) [Likely]
+----------------------------------------
+Load base (MobileNetV2(weights='imagenet', include_top=False)) → freeze (base.trainable=False) → add GlobalAveragePooling + Dense head → train head → optionally unfreeze top layers and fine-tune at a very low lr (1e-5) → use the model's preprocess_input.
+
+
+Object detection: anchors, NMS, YOLO vs Faster R-CNN [Likely]
+----------------------------------------
+- Anchor boxes: predefined boxes of various scales/aspect ratios; the network predicts offsets and confidence for each.
+  - NMS (Non-Max Suppression): keep the highest-score box and remove other boxes overlapping it by IoU above a threshold, so each object gets one box.
+  - Two-stage (R-CNN family): region proposals then classify; more accurate, slower. One-stage (YOLO, SSD): predict boxes and classes in one pass; faster, real-time.
+  - Loss: classification + box regression (+ objectness).
+
+
+Segmentation metrics: Dice and pixel accuracy; segmentation loss [Likely]
+----------------------------------------
+Dice = 2|A∩B|/(|A|+|B|); IoU (Jaccard) = |A∩B|/|A∪B|. Pixel accuracy can be misleading with class imbalance. Loss: pixel-wise cross-entropy, Dice loss, or a combination.
+
+
+RNN: equations, BPTT, problems; why LSTM/GRU [Likely]
+----------------------------------------
+h_t=tanh(W_xhx_t+W_hhh_t−1+b), y_t=W_hyh_t+b_y; the same weights are shared across time steps. BPTT unrolls the network over time and backpropagates through each step; repeated multiplication by W_hh causes vanishing/exploding gradients. LSTM/GRU gates control information flow so long-range dependencies survive. GRU: update gate z and reset gate r, merged cell/hidden state.
+
+
+Time-series preparation: sliding window, split, scaling [Likely]
+----------------------------------------
+Convert series into (window of past n values → next value) pairs; reshape to (samples, timesteps, features); split chronologically (no shuffling); fit the scaler (MinMax) on training data only; inverse-transform predictions; evaluate with RMSE/MAE.
+
+
+RL: model-free vs model-based; on-policy vs off-policy; SARSA vs Q-learning [Likely]
+----------------------------------------
+- Model-based uses/learns P and R (e.g. value iteration); model-free learns from experience only (Q-learning, policy gradient).
+  - SARSA (on-policy): Q(s,a)←Q+α[r+γQ(s′,a′)−Q] using the action actually taken next. Q-learning (off-policy): uses max_a′Q(s′,a′). Q-learning is more aggressive; SARSA is safer when exploration is risky.
+  - Value iteration: V(s)←max_aΣ P[r+γV(s′)] repeated until convergence; the policy is the greedy action from V.
+  - Q-learning convergence: guaranteed (tabular) if every state-action is visited infinitely often and α decays appropriately.
+
+
+DQN: replay buffer, target network, why needed; policy gradient advantages [Likely]
+----------------------------------------
+Replay buffer: stores (s,a,r,s′,done) and samples random mini-batches → breaks correlation between consecutive samples and reuses data. Target network: a periodically copied network used to compute y=r+γmax Q_target(s′,·), so targets don't move every step → stable training. Policy gradient (REINFORCE): ∇J=E[∇log π(a|s)·G_t]; handles continuous actions and stochastic policies; high variance (use baselines/actor-critic).
+
+
+Exploration strategies and ε decay effects [Likely]
+----------------------------------------
+ε-greedy, decaying ε (explore early, exploit later), softmax/Boltzmann, UCB. Fixed high ε never settles on the best policy; fixed low ε may get stuck early; decay balances both. FrozenLake: ε=1.0×0.995^episode reaches ≈0.01 after about 920 episodes.
+
+
+Neural network basics: perceptron, XOR, hidden layers, hyperparameters [Likely]
+----------------------------------------
+- Perceptron: y=f(Σw_ix_i+b) with a step/activation function; a single layer can only solve linearly separable problems.
+  - XOR problem: not linearly separable, so a single perceptron fails; an MLP with one hidden layer (non-linear activation) solves it.
+  - Why non-linear activations? Without them, stacked layers collapse into one linear map. Universal approximation: a network with one hidden layer and enough neurons can approximate any continuous function.
+  - Parameters vs hyperparameters: weights/biases are learned; learning rate, layers, neurons, batch size, epochs, dropout rate, optimiser are set by us.
+  - Tuning methods: grid search, random search, Bayesian optimisation, Keras Tuner; also manual tuning with validation curves.
+  - Parameter vs weight vs bias: bias shifts the activation; each neuron has n_in weights and 1 bias.
+
+
+Numericals: forward pass, gradient step, softmax, cross-entropy, return, Q-update [Likely]
+----------------------------------------
+- Forward pass: x=[1,2], w=[0.5,−1], b=0.5 → z=0.5−2+0.5=−1; ReLU(z)=0; sigmoid(z)=1/(1+e^1)=0.269.
+  - Gradient step: w=0.8, ∂L/∂w=0.4, η=0.1 → w=0.8−0.04=0.76.
+  - Softmax of [2,1,0]: e^2=7.389, e^1=2.718, 1 → sum 11.107 → [0.665, 0.245, 0.090].
+  - Cross-entropy if the true class is the first: −ln 0.665 = 0.408.
+  - MSE: y=[3,5], ŷ=[2,7] → ((1)²+(−2)²)/2 = 2.5.
+  - Discounted return: rewards 1,2,3, γ=0.5 → G=1+0.5·2+0.25·3 = 2.75.
+  - Q-update: Q=0.5, α=0.1, r=1, γ=0.9, max Q(s′)=2 → target=1+1.8=2.8; Q=0.5+0.1(2.8−0.5)=0.73.
+  - Parameters: BatchNorm after Dense(256) has 4·256=1024 params (512 trainable, 512 non-trainable moving stats).
+  - LSTM(50) with 1 input: 4·[(1+50)·50+50] = 10,400; GRU(50): 3·[…] = 7,800; SimpleRNN(50): (1+50)·50+50 = 2,600. General LSTM: 4·(n_in·n+n²+n).
+  - Receptive field: two stacked 3×3 convs (stride 1) see 5×5; three see 7×7 – why small stacked filters are preferred (fewer params).
+  - Iterations: 60,000 samples, 20% validation, batch 64 → 48,000/64 = 750 steps per epoch.
+
+
+Regularisation, normalisation and training tricks [Likely]
+----------------------------------------
+- BatchNorm equations: μ=mean(batch), σ²=var(batch), x̂=(x−μ)/√(σ²+ε), y=γx̂+β (γ, β learnable).
+  - Inverted dropout: mask applied during training and surviving units scaled by 1/(1−p) so no scaling is needed at inference.
+  - Early stopping: monitor val_loss and stop after patience epochs without improvement; restore best weights.
+  - Gradient clipping: limits gradient norm to stop exploding gradients (Adam(clipnorm=1.0)), common in RNNs.
+  - Learning-rate schedules: step decay, exponential decay, ReduceLROnPlateau, warm-up.
+  - Why normalise inputs to [0,1]? Keeps scale uniform, speeds convergence, avoids saturation.
+  - Batch size effect: small → noisy gradients, better generalisation, slow; large → stable, fast per epoch, may generalise worse.
+  - Dropout vs BN together: allowed; BN gives faster training, Dropout reduces overfitting; avoid very high dropout with BN.
+
+
+Transfer learning, Siamese: additional theory [Likely]
+----------------------------------------
+  - Feature hierarchy: early layers detect edges/colours, middle layers textures/parts, deep layers objects – why early layers transfer well.
+  - Negative transfer: when source and target domains differ so much that pretrained features hurt; remedy: fine-tune more layers or train from scratch.
+  - Siamese vs ordinary classifier: a classifier needs many examples per fixed class; a Siamese net learns a similarity metric, works with new classes and few examples (face verification, signature, product matching).
+  - Triplet mining: easy (loss 0), semi-hard, hard triplets; training with semi-hard is the most useful.
+  - One-shot vs few-shot: one example per class vs a handful per class.
+  - Binary cross-entropy for Siamese: output sigmoid(|f(x₁)−f(x₂)|·w) as the same/different probability.
+  - Why ResNet beats plain deep nets: degradation problem; identity mapping easy to learn; gradient highway.
+
+
+Detection and segmentation: more theory [Likely]
+----------------------------------------
+- Sliding window vs region proposals vs one-stage: sliding window is exhaustive and slow; R-CNN uses selective search proposals; Fast/Faster R-CNN share conv features (Faster uses a Region Proposal Network); YOLO divides the image into an S×S grid with each cell predicting boxes, confidence and classes.
+  - Bounding box output: (x, y, w, h) or (x1, y1, x2, y2) + objectness + class probabilities.
+  - AP/mAP steps: sort detections by confidence → mark TP/FP using IoU≥threshold → compute precision/recall at each rank → AP = area under the PR curve → mAP = mean of AP across classes.
+  - Mask R-CNN: Faster R-CNN plus a mask branch (instance segmentation); FCN/UNet: fully convolutional with upsampling (transpose conv) for semantic segmentation.
+  - Upsampling in decoder: transpose convolution, bilinear/nearest upsampling + conv.
+  - Localization loss: classification loss + bounding-box regression (L1/smooth-L1/MSE).
+  - UNet vs FCN: UNet concatenates skip features and is symmetric; works with small datasets (medical imaging).
+
+
+RNN family: more theory [Likely]
+----------------------------------------
+- Sequence types: one-to-many (image captioning), many-to-one (sentiment, forecasting next value), many-to-many (translation, tagging).
+  - Why feedforward fails on sequences: fixed-size input, no memory, no weight sharing across time, order ignored.
+  - return_sequences=True returns the output at every step (needed to stack LSTMs); Bidirectional reads the sequence both ways (needs the full sequence); stacked LSTM = deeper temporal features.
+  - Stationarity/trend: stationary series have constant mean and variance; remove trend/seasonality by differencing or scaling; check with plots or ADF test.
+  - Cell state vs hidden state: cell state is the long-term memory (additive updates → gradient flows); hidden state is the short-term output.
+  - Why LSTM solves vanishing gradients: additive cell-state update with a forget gate near 1 gives a near-constant error carousel.
+  - Overfitting in RNNs: use dropout/recurrent_dropout, early stopping, fewer units, more data.
+
+
+Reinforcement learning: more theory [Likely]
+----------------------------------------
+- RL vs supervised vs unsupervised: RL learns from reward signals through trial and error (delayed, no labels); supervised from labelled data; unsupervised finds structure without labels.
+  - Components: agent, environment, state, action, reward, policy π(a|s), value function, (model). Episode: sequence from start to terminal state.
+  - Markov property: P(s_t+1|s_t,a_t) is independent of earlier history.
+  - MDP tuple: (S, A, P, R, γ). Policy: deterministic (a=π(s)) or stochastic (probabilities). Optimal policy: π*(s)=argmax_aQ*(s,a).
+  - Bellman for V*: V*(s)=max_aΣ P(s′|s,a)[R+γV*(s′)].
+  - Discount factor: γ near 0 = short-sighted, near 1 = far-sighted; γ<1 keeps returns finite.
+  - Credit assignment / sparse reward: hard to know which action caused a delayed reward (FrozenLake); reward shaping helps.
+  - Temporal difference: TD error δ=r+γV(s′)−V(s); bootstraps from estimates, learns online, lower variance than Monte Carlo.
+  - Learning rate α: large → fast but unstable; small → slow. Limitation of Q-table: memory grows with |S|×|A|; cannot handle continuous states (CartPole) without discretisation or function approximation.
+  - Actor-critic: actor = policy, critic = value function; reduces policy-gradient variance.
+  - CartPole: state = (position, velocity, angle, angular velocity), actions = left/right, reward +1 per step, ends if pole falls or cart leaves the track or 500 steps.
+  - Applications and case studies: game playing (Atari, AlphaGo/AlphaZero), robotics (manipulation, navigation, drones), RLHF for LLMs, autonomous driving, trading, energy management, resource allocation.
+
+
+Comparison tables often asked [Likely]
+----------------------------------------
+Topic | A | B |
+
+Batch vs mini-batch vs SGD | Batch: all data per update, stable, slow | SGD: 1 sample, noisy, fast; mini-batch: compromise |
+
+LSTM vs GRU | 3 gates + cell state, more params | 2 gates, fewer params, faster |
+
+Value-based vs policy-based | Learn Q/V, derive policy (Q-learning, DQN) | Learn policy directly (REINFORCE); continuous actions |
+
+Q-table vs DQN | Discrete small spaces, exact | Large/continuous states, approximation, replay + target net |
+
+Monte Carlo vs TD | Wait for episode end, unbiased, high variance | Update each step, bootstrap, lower variance |
+
+Localization vs detection vs segmentation | One object + box / many objects + boxes | Pixel-level labels (semantic / instance) |
+
+Training vs inference (BN, Dropout) | Batch stats / random masks | Running stats / no dropout |
+
+
+Deployment and business applications of deep learning [Likely]
+----------------------------------------
+Course outcome includes deploying models. Steps: train and validate → save (model.save('m.keras')) → convert (TF Lite for mobile, TF.js for browser, SavedModel for TF Serving) → expose via an API (Flask/FastAPI/TF Serving) → monitor for data drift and retrain. Business uses: fraud detection, recommendation, demand forecasting (LSTM), quality inspection, chatbots, predictive maintenance, medical imaging.
+
 # DLRL - all coding answers in ONE cell (Keras/TensorFlow)
 # Run the question you need; each section is independent. Re-run imports if a section fails.
 
