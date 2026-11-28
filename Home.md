@@ -1,4 +1,6 @@
 
+[nlp.html](https://github.com/user-attachments/files/35539116/nlp.html)
+
 [NLP_Theory (1).html](https://github.com/user-attachments/files/35531393/NLP_Theory.1.html)
 [NLP_Theory.pdf](https://github.com/user-attachments/files/35531411/NLP_Theory.pdf)
 
