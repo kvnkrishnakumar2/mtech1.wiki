@@ -3,6 +3,8 @@
 
 [NLP_Theory (1).html](https://github.com/user-attachments/files/35531393/NLP_Theory.1.html)
 [NLP_Theory.pdf](https://github.com/user-attachments/files/35531411/NLP_Theory.pdf)
+[NLP Section B & C MQP & Sept 2026.pdf](https://github.com/user-attachments/files/35539161/NLP.Section.B.C.MQP.Sept.2026.pdf)
+
 
 
 1. Introduction to Natural Language Processing
