@@ -2361,4 +2361,495 @@ Key Difference:
 Bi-LSTM uses two LSTM networks to process information in two directions.
 GRU uses two gates to control information flow and simplify sequence learning.
 https://code-format.com/ipynb-viewer 27/11/26, 6:47 AM
-Page 81 of 81
+
+
+Jupyter Notebook Transcript
+Kernel: Python 3 | Format: nbformat 4.0 | Sections B & C
+
+
+
+
+
+import numpy as np import pandas as pd import re
+
+import nltk
+
+from nltk. corpus import stopwords
+
+from nltk. stem import PorterStemmer, WordNetLemmatizer
+
+from collections import Counter
+
+from nltk. tokenize import RegexpTokenizer import gensim
+
+from sklearn. feature_extraction. text import CountVectorizer, TfidfVectorizer
+
+In [461] :
+
+
+
+from tensorflow. keras. preprocessing. text import Tokenizer from keras. utils import to_categorical
+
+from keras. preprocessing. sequence import pad_sequences from sklearn. preprocessing import LabelEncoder
+
+from tensorflow. keras. models import Sequential
+
+from tensorflow. keras. layers import Input, Embedding, SpatialDropout1D, LSTM, Dense
+
+from tensorflow. keras. callbacks import EarlyStopping from sklearn. model_selection import train_test_split
+
+from sklearn. metrics import accuracy_score, classification_report
+
+In [462] :
+
+
+
+# ! pip install gensim
+
+In [463] :
+
+Section B
+
+
+2.a
+Use the data.csv dataset as loaded in the notebook and clean the text feature as questioned below.
+
+Replace any multiple spaces into single space. (Marks - 1 )
+
+Remove all digits from text. (Marks - 1 )
+
+Remove all punctuations from text. (Marks - 2)
+
+Remove duplicate rows. (Marks - 1 )
+
+Remove stopwords from the text feature. (Marks - 2)
+
+Perform lemmetization stemming on text column. (Marks - 3)
+
+Find out the 5 most frequent words in the text corpus. (Marks - 1 )
+
+data = pd. read_csv( " data. csv") data. head( )
+
+In [464] :
+
+
+
+data. info( )
+
+In [465] :
+
+
+
+#cols = [" Text", " Score"]
+
+#data = data[ cols] data. head( )
+
+In [466] :
+
+
+
+data. sentiment. value_counts( )
+
+In [467] :
+
+
+
+# Replace any multiple spaces into single space
+
+
+
+def replace_multiple_spaces( text) :
+
+return re. sub( r' \s+' , ' ' , str( text) ) . strip( )
+
+
+
+data[" Cleaned_Text"] = data[" text"] . apply( replace_multiple_spaces)
+
+data. head( )
+
+In [468] :
+
+
+
+# Remove all digits from text.
+
+
+
+def remove_digits( text) :
+
+return re. sub( r' [ 0- 9] ' , ' ' , text)
+
+
+
+data[" Cleaned_Text"] = data[" Cleaned_Text"] . apply( remove_digits)
+
+data. head( )
+
+In [469] :
+
+
+
+# Remove all punctuations from text.
+
+
+
+def remove_punchtuations( text) :
+
+return re. sub( r' [ ^\w\s] ' , ' ' , text)
+
+
+
+data[" Cleaned_Text"] = data[" Cleaned_Text"] . apply( remove_punchtuations)
+
+data. head( )
+
+In [470] :
+
+# Remove duplicate rows.
+
+
+
+data. duplicated( ) . sum( )
+
+In [471] :
+
+
+
+data = data. drop_duplicates( ) data. duplicated( ) . sum( )
+
+In [472] :
+
+
+
+nltk. download( " stopwords")
+
+In [473] :
+
+
+
+# Remove stopwords from the text feature.
+
+stop_words = set( stopwords. words( " english") )
+
+
+
+def remove_stopwords( text) :
+
+return ' ' . j oin( [ word for word in text. split( ) if word not in stop_words] )
+
+
+
+data[" Cleaned_Text"] = data[" Cleaned_Text"] . apply( remove_stopwords)
+
+data. head( )
+
+In [474] :
+
+
+
+# Perform stemming on text column.
+
+
+
+ps = PorterStemmer( )
+
+
+
+def stemming( text) :
+
+return ' ' . j oin( [ ps. stem( word) for word in text. split( ) ] )
+
+
+
+data[" Cleaned_Text"] = data[" Cleaned_Text"] . apply( stemming)
+
+data. head( )
+
+In [475] :
+
+
+
+nltk. download( " wordnet")
+
+In [476] :
+
+
+
+In [477] :
+
+# Perform Lemmetizing on text column lemmetizer = WordNetLemmatizer( )
+
+
+
+def lemmetizing( text) :
+
+return ' ' . j oin( [ lemmetizer. lemmatize( word) for word in text. split( ) ] )
+
+
+
+data[" Cleaned_Text"] = data[" Cleaned_Text"] . apply( lemmetizing)
+
+data. head( )
+
+
+
+# Find out the 5 most frequent words in the text corpus
+
+
+
+all_words = ' ' . j oin( data[' Cleaned_Text' ] ) . split( ) top_5 = Counter( all_words) . most_common( 5) print( top_5)
+
+In [478] :
+
+
+
+2.b
+Vectorize the cleaned text using word2vec embedding as questioned below.
+
+Tokenize. (Marks - 2)
+
+Vectorize cleaned text by building a Skip-Gram Word2Vec model. (Marks - 5)
+
+Vectorize cleaned text by building a CBOW Word2Vec model. (Marks - 5)
+
+Use trained Skip-Gram Word2Vec model to fetch the top 5 most similar word for the word 'covid'. (Marks - 4)
+
+Use the trained CBOW Word2Vec model to fetch the top 5 most similar word for the word 'covid'. (Marks - 5)
+
+
+
+# Tokenize
+
+tokenizer = RegexpTokenizer( r' \w+' )
+
+
+
+token_list = [ tokenizer. tokenize( word) for word in data[" Cleaned_Text"] ] len( token_list)
+
+In [479] :
+
+
+
+# Vectorize cleaned text by building a Skip- Gram Word2Vec mode
+
+sg_model = gensim. models. Word2Vec( sentences=token_list, min_count=2, sg=1,
+
+negative=10, epochs=15)
+
+vocab_count_sg = len( sg_model. wv. key_to_index) print( vocab_count_sg)
+
+In [480] :
+
+# Vectorize cleaned text by building a CBOW Word2Vec model.
+
+cbow_model = gensim. models. Word2Vec( sentences=token_list, min_count=2, sg=0,
+
+negative=10, epochs=15)
+
+vocab_count_cbow = len( cbow_model. wv. key_to_index) print( vocab_count_cbow)
+
+In [481] :
+
+
+
+# Use trained Skip- Gram Word2Vec model to fetch the top 5 most similar word for the word ' covid'
+
+word = " covid" topn = 5
+
+
+
+sg_model. wv. most_similar( word, topn=topn)
+
+In [482] :
+
+
+
+# Use the trained CBOW Word2Vec model to fetch the top 5 most similar word for the
+
+word ' covid' . word = " covid" topn = 5
+
+
+
+cbow_model. wv. most_similar( word, topn=topn)
+
+In [483] :
+
+Section C
+
+
+3.a
+Convert Textual output into numerical using countvectorizer (marks 6)
+
+Convert Textual output into numerical using TfidfVectorizer (marks 6)
+
+(Display the shape of the resulting Countvector/TF-IDF matrix & Get the vocabulary of TF-IDF)
+
+
+
+# Convert Textual output into numerical using countvectorizer count_vectorizer = CountVectorizer( )
+
+count_vector = count_vectorizer. fit_transform( data[" Cleaned_Text"] ) count_features = count_vectorizer. get_feature_names_out( ) count_vector. shape, count_features[: 10]
+
+In [484] :
+
+
+
+# Convert Textual output into numerical using TfidfVectorizer tfidf_vectorizer = TfidfVectorizer( )
+
+tfidf_vector = tfidf_vectorizer. fit_transform( data[" Cleaned_Text"] ) tfidf_features = tfidf_vectorizer. get_feature_names_out( ) tfidf_vector. shape, tfidf_features[: 10]
+
+In [485] :
+
+3.b
+Build LSTM multiclass text classification model on the cleaned dataset using Keras libraries.
+
+
+
+# 1. Tokenization
+
+keras_tokenizer = Tokenizer( oov_token=' OOV' ) keras_tokenizer. fit_on_texts( data[" Cleaned_Text"] )
+
+sequences = keras_tokenizer. texts_to_sequences( data[" Cleaned_Text"] )
+
+In [486] :
+
+
+
+# 2. Sequence Padding
+
+vocab_size = len( keras_tokenizer. word_index) + 1 max_len = max( len( seq) for seq in sequences)
+
+X_padded = pad_sequences( sequences, maxlen=max_len, padding=' pre' )
+
+
+
+print( f" Vocabulary Size: {vocab_size}")
+
+print( f" Maximum Sequence Length: {max_len}")
+
+print( f" Padded Sequence Matrix Shape: {X_padded. shape}")
+
+In [487] :
+
+
+
+# 3. label Encoding
+
+label_encoder = LabelEncoder( )
+
+y_int = label_encoder. fit_transform( data[' sentiment' ] ) num_classes = len( label_encoder. classes_)
+
+y_onehot = to_categorical( y_int, num_classes=num_classes)
+
+In [488] :
+
+
+
+# 4. test- train split
+
+X_train, X_test, y_train, y_test = train_test_split( X_padded, y_onehot,
+
+test_size=0. 2, random_state=42, stratify=y_int)
+
+
+
+print( " Classes: ", list( label_encoder. classes_) )
+
+print( f" X_train shape: {X_train. shape}, y_train shape: {y_train. shape}")
+
+print( f" X_test shape: {X_test. shape}, y_test shape: {y_test. shape}")
+
+In [489] :
+
+
+
+In [490] :
+
+# 5. Vectorization
+
+
+
+embedding_dim = sg_model. wv. vector_size
+
+embedding_matrix = np. zeros( ( vocab_size, embedding_dim) , dtype=' float32' )
+
+matched_words = 0
+
+
+
+for word, idx in keras_tokenizer. word_index. items( ) :
+
+if word in sg_model. wv: embedding_matrix[ idx] = sg_model. wv[ word] matched_words += 1
+
+
+
+print( f" Embedding Matrix Shape: {embedding_matrix. shape}")
+
+print( f" Words matched in Skip- Gram vocabulary: {matched_words} /
+
+{len( keras_tokenizer. word_index) }")
+
+
+
+lstm_model. compile( loss=' categorical_crossentropy' , optimizer=' adam' , metrics=
+
+[' accuracy' ] ) lstm_model. summary( )
+
+# 6. LSTM
+
+
+
+lstm_model = Sequential( [ Input( shape=( max_len, ) ) ,
+
+Embedding( input_dim=vocab_size, output_dim=embedding_dim,
+
+weights=[ embedding_matrix] , trainable=True) ,
+
+SpatialDropout1D( 0. 3) ,
+
+LSTM( 128, dropout=0. 2) ,
+
+Dense( num_classes, activation=' softmax' ) ] )
+
+In [491] :
+
+
+
+# 7. Train the Model
+
+history = lstm_model. fit( X_train, y_train, epochs=10, batch_size=64,
+
+validation_data=( X_test, y_test) )
+
+In [492] :
+
+
+
+# 8. Evaluate Model
+
+test_loss, test_accuracy = lstm_model. evaluate( X_test, y_test, verbose=0)
+
+print( f" Test Loss: {test_loss: . 4f}")
+
+print( f" Test Accuracy ( Keras evaluate) : {test_accuracy: . 4f}")
+
+In [493] :
+
+
+
+y_pred_probs = lstm_model. predict( X_test, verbose=0) y_pred_classes = np. argmax( y_pred_probs, axis=1) y_true_classes = np. argmax( y_test, axis=1)
+
+In [494] :
+
+print( f" Test Accuracy ( sklearn accuracy_score) : {accuracy_score( y_true_classes,
+
+y_pred_classes) : . 4f}") print( "\nClassification Report: \n")
+
+print( classification_report( y_true_classes, y_pred_classes,
+
+target_names=label_encoder. classes_) )
+
+In [495] :
+
+end
