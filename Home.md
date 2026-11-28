@@ -1,5 +1,6 @@
 
 [GenAI_Question_Paper_Mad_Complete_Solved.html](https://github.com/user-attachments/files/35553034/GenAI_Question_Paper_Mad_Complete_Solved.html)
+[GenAI_LLM_ESA_Question_Bank_with_Answers.txt](https://github.com/user-attachments/files/35554484/GenAI_LLM_ESA_Question_Bank_with_Answers.txt)
 
 ```
 ==========================================================================================
